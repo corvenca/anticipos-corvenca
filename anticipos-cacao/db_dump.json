@@ -1,0 +1,22 @@
+{
+  "producers": [
+    {
+      "codigo": "20221",
+      "nombre_apellido": "Ronalbis Altuve"
+    },
+    {
+      "codigo": "20222",
+      "nombre_apellido": "MARIA ACEVEDO"
+    },
+    {
+      "codigo": "20223",
+      "nombre_apellido": "JOSE PEREZ"
+    }
+  ],
+  "ops": [
+    {
+      "nro_registro": "OP-1772732649806",
+      "codigo_productor": "20221"
+    }
+  ]
+}

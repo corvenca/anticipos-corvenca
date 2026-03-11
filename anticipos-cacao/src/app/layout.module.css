@@ -1,0 +1,6 @@
+.main {
+    margin-left: 250px;
+    /* offset for sidebar */
+    padding: 2rem;
+    min-height: calc(100vh - 70px);
+}
