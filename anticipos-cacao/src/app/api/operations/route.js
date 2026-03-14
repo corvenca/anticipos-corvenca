@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import db from '@/db';
+import { getSession } from '@/lib/session';
 
 export async function GET(request) {
     try {
@@ -70,13 +71,13 @@ export async function GET(request) {
 
         const summary = {
             registros: totals.totalRegistros || 0,
-            monto: totals.totalMonto || 0,
-            kgCredito: totals.totalKgCredito || 0,
-            kgAbono: totals.totalKgAbono || 0,
-            latasCredito: totals.totalLatasCredito || 0,
-            latasAbono: totals.totalLatasAbono || 0,
-            saldoKg: (totals.totalKgCredito || 0) - (totals.totalKgAbono || 0),
-            saldoLatas: (totals.totalLatasCredito || 0) - (totals.totalLatasAbono || 0),
+            monto: parseFloat((totals.totalMonto || 0).toFixed(2)),
+            kgCredito: parseFloat((totals.totalKgCredito || 0).toFixed(2)),
+            kgAbono: parseFloat((totals.totalKgAbono || 0).toFixed(2)),
+            latasCredito: parseFloat((totals.totalLatasCredito || 0).toFixed(2)),
+            latasAbono: parseFloat((totals.totalLatasAbono || 0).toFixed(2)),
+            saldoKg: parseFloat(((totals.totalKgCredito || 0) - (totals.totalKgAbono || 0)).toFixed(2)),
+            saldoLatas: parseFloat(((totals.totalLatasCredito || 0) - (totals.totalLatasAbono || 0)).toFixed(2)),
             totalPages: Math.ceil((totals.totalRegistros || 0) / limit)
         };
 
@@ -94,6 +95,11 @@ export async function GET(request) {
 
 export async function POST(request) {
     try {
+        const session = await getSession();
+        if (!session || session.role === 'CONSULTA') {
+            return NextResponse.json({ error: 'No Autorizado: Nivel de acceso insuficiente.' }, { status: 403 });
+        }
+
         const data = await request.json();
         let {
             nro_registro, fecha, codigo_productor, nombre, descripcion,
@@ -200,14 +206,16 @@ export async function POST(request) {
       INSERT INTO operations (
         nro_registro, fecha, codigo_productor, nombre, descripcion,
         nro_factura_nc, forma_adelanto, operacion, producto,
-        precio, monto, kg_credito, kg_abono, latas_credito, latas_abono
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        precio, monto, kg_credito, kg_abono, latas_credito, latas_abono,
+        creado_por
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
         stmt.run(
             actualNroRegistro, fecha, codigo_productor, nombre, descripcion || '',
             nro_factura_nc || '', forma_adelanto, operacion, producto,
-            precio || null, monto || null, kg_credito || 0, kg_abono || 0, latas_credito || 0, latas_abono || 0
+            precio || null, monto || null, kg_credito || 0, kg_abono || 0, latas_credito || 0, latas_abono || 0,
+            session.name
         );
 
         return NextResponse.json({ success: true, nro_registro: actualNroRegistro }, { status: 201 });

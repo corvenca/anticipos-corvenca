@@ -4,6 +4,35 @@
     gap: 1.5rem;
 }
 
+.tabs {
+    display: flex;
+    gap: 1rem;
+    border-bottom: 2px solid var(--border-color);
+    margin-bottom: 1rem;
+}
+
+.tab {
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: -2px; /* overlap border */
+}
+
+.tab:hover {
+    color: var(--text-primary);
+}
+
+.activeTab {
+    color: var(--accent-primary);
+    border-bottom: 3px solid var(--accent-primary);
+}
+
 .filters {
     display: flex;
     gap: 1rem;
@@ -78,6 +107,88 @@
     cursor: not-allowed;
 }
 
+/* Specific Export Buttons */
+.exportButtonsGroup {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap; /* Allows stacking on small screens */
+}
+
+.btnExcel, .btnPdf {
+    color: #fff;
+    padding: 0.5rem 1rem; /* Compact padding */
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+    font-size: 0.875rem; /* Slightly smaller font for compactness */
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: none;
+    cursor: pointer;
+    height: 38px; /* Uniform and slightly shorter height */
+    transition: background-color 0.2s, opacity 0.2s;
+}
+
+.btnExcel {
+    background-color: var(--success); /* Usually a pleasant Green in this theme */
+}
+
+.btnExcel:hover:not(:disabled) {
+    background-color: #15803d; /* Darker green hover */
+}
+
+.btnPdf {
+    background-color: var(--danger); /* Usually a pleasant Red/Crimson in this theme */
+}
+
+.btnPdf:hover:not(:disabled) {
+    background-color: #b91c1c; /* Darker red hover */
+}
+
+.btnExcel:disabled, .btnPdf:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.summaryGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.summaryCard {
+    background: var(--bg-secondary);
+    padding: 1.5rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.summaryLabel {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.summaryValue {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--text-primary);
+}
+
+.summaryValue.danger {
+    color: var(--danger);
+}
+
 .tableContainer {
     background-color: var(--bg-secondary);
     border-radius: var(--radius-md);
@@ -85,3 +196,13 @@
     overflow-x: auto;
     border: 1px solid var(--border-color);
 }
+
+/* Make rows clickable looking */
+.clickableRow {
+    cursor: pointer;
+    transition: background-color 0.1s;
+}
+
+.clickableRow:hover {
+    background-color: var(--bg-hover);
+}

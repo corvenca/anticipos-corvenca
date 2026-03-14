@@ -4,16 +4,33 @@
     border-bottom: 1px solid var(--border-color);
     display: flex;
     align-items: center;
+    justify-content: space-between;
     padding: 0 2rem;
-    margin-left: 250px;
-    /* offset for sidebar */
     position: sticky;
     top: 0;
     z-index: 50;
+    width: 100%;
 }
 
 .title {
     font-size: 1.25rem;
     font-weight: 600;
     color: var(--text-primary);
+}
+
+.userInfo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    background: var(--background);
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border-color);
+}
+
+.userRole {
+    font-weight: 700;
+    color: var(--primary);
 }

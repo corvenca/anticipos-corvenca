@@ -1,8 +1,14 @@
 import { NextResponse } from 'next/server';
 import db from '@/db';
+import { getSession } from '@/lib/session';
 
 export async function PUT(request, { params }) {
     try {
+        const session = await getSession();
+        if (!session || session.role === 'CONSULTA') {
+            return NextResponse.json({ error: 'No Autorizado: Nivel de acceso insuficiente para editar operaciones.' }, { status: 403 });
+        }
+
         const paramsAwaited = await params;
         const nro_registro = paramsAwaited.nro_registro;
         const data = await request.json();
@@ -101,7 +107,8 @@ export async function PUT(request, { params }) {
             UPDATE operations 
             SET fecha = ?, codigo_productor = ?, nombre = ?, descripcion = ?,
                 nro_factura_nc = ?, forma_adelanto = ?, operacion = ?, producto = ?,
-                precio = ?, monto = ?, kg_credito = ?, kg_abono = ?, latas_credito = ?, latas_abono = ?
+                precio = ?, monto = ?, kg_credito = ?, kg_abono = ?, latas_credito = ?, latas_abono = ?,
+                modificado_por = ?
             WHERE nro_registro = ?
         `);
 
@@ -109,6 +116,7 @@ export async function PUT(request, { params }) {
             fecha, codigo_productor, nombre, descripcion || '',
             nro_factura_nc || '', forma_adelanto, operacion, producto,
             precio || null, monto || null, kg_credito || 0, kg_abono || 0, latas_credito || 0, latas_abono || 0,
+            session.name,
             nro_registro
         );
 
@@ -125,6 +133,11 @@ export async function PUT(request, { params }) {
 
 export async function DELETE(request, { params }) {
     try {
+        const session = await getSession();
+        if (!session || session.role !== 'ADMIN') {
+            return NextResponse.json({ error: 'No Autorizado: Eliminar requiere privilegios de Administrador.' }, { status: 403 });
+        }
+
         const paramsAwaited = await params;
         const nro_registro = paramsAwaited.nro_registro;
 

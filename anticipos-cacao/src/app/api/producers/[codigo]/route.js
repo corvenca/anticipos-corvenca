@@ -1,8 +1,14 @@
 import { NextResponse } from 'next/server';
 import db from '@/db';
+import { getSession } from '@/lib/session';
 
 export async function PUT(request, { params }) {
     try {
+        const session = await getSession();
+        if (!session || session.role === 'CONSULTA') {
+            return NextResponse.json({ message: 'No Autorizado: Nivel de acceso insuficiente.' }, { status: 403 });
+        }
+
         const paramsAwaited = await params;
         if (!paramsAwaited?.codigo) {
             return NextResponse.json({ message: "Parametro codigo faltante" }, { status: 400 });
@@ -61,6 +67,11 @@ export async function PUT(request, { params }) {
 
 export async function DELETE(request, { params }) {
     try {
+        const session = await getSession();
+        if (!session || session.role !== 'ADMIN') {
+            return NextResponse.json({ message: 'No Autorizado: Eliminar requiere privilegios de Administrador.' }, { status: 403 });
+        }
+
         const paramsAwaited = await params;
         if (!paramsAwaited?.codigo) {
             return NextResponse.json({ message: "Parametro codigo faltante" }, { status: 400 });

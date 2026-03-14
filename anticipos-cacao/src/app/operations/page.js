@@ -1,10 +1,13 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { Plus, X, Edit, Trash2, FileText, Download, Eraser, Upload, CheckCircle2 } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import styles from './page.module.css';
 
-export default function OperationsPage() {
+function OperationsContent() {
+    const searchParams = useSearchParams();
+    const initialProducerCode = searchParams.get('producer') || '';
     const [operations, setOperations] = useState([]);
     const [producers, setProducers] = useState([]);
     const [search, setSearch] = useState('');
@@ -19,7 +22,7 @@ export default function OperationsPage() {
     const [fechaDesde, setFechaDesde] = useState('');
     const [fechaHasta, setFechaHasta] = useState('');
     const [showMainAutocomplete, setShowMainAutocomplete] = useState(false);
-    const [selectedProducerCode, setSelectedProducerCode] = useState('');
+    const [selectedProducerCode, setSelectedProducerCode] = useState(initialProducerCode);
     const [filtroProducto, setFiltroProducto] = useState('');
     const [filtroOperacion, setFiltroOperacion] = useState('');
 
@@ -34,6 +37,7 @@ export default function OperationsPage() {
 
     // Debounce Search State
     const [debouncedSearch, setDebouncedSearch] = useState('');
+    const [userRole, setUserRole] = useState(null);
 
     // Inline Producer Flow
     const [isProducerModalOpen, setIsProducerModalOpen] = useState(false);
@@ -69,12 +73,8 @@ export default function OperationsPage() {
             if (filtroProducto) params.append('producto', filtroProducto);
             if (filtroOperacion) params.append('operacion', filtroOperacion);
 
-            const [opsRes, prodRes] = await Promise.all([
-                fetch(`/api/operations?${params.toString()}`),
-                fetch('/api/producers')
-            ]);
+            const opsRes = await fetch(`/api/operations?${params.toString()}`);
             const opsData = await opsRes.json();
-            const prodData = await prodRes.json();
 
             if (!opsData.error) {
                 setOperations(opsData.data || []);
@@ -83,10 +83,36 @@ export default function OperationsPage() {
                     setTotalPages(opsData.summary.totalPages || 1);
                 }
             }
-            if (!prodData.error) setProducers(prodData);
         } catch (error) {
-            console.error('Error fetching data:', error);
+            console.error('Error fetching operations data:', error);
         }
+    };
+
+    const fetchProducers = async () => {
+        try {
+            const res = await fetch('/api/producers');
+            const data = await res.json();
+            if (!data.error) {
+                setProducers(data);
+                // Si venimos referidos por URL, auto-llenamos el buscador
+                if (initialProducerCode && data.length > 0 && !producerSearchTerm) {
+                    const matchedProducer = data.find(p => p.codigo === initialProducerCode);
+                    if (matchedProducer) {
+                        setProducerSearchTerm(`${matchedProducer.nombre_apellido} - ${matchedProducer.codigo}`);
+                    }
+                }
+            }
+        } catch (error) {
+            console.error('Error fetching producers:', error);
+        }
+    };
+
+    const fetchSession = async () => {
+        try {
+           const res = await fetch('/api/auth/session');
+           const data = await res.json();
+           if (data.authenticated) setUserRole(data.user.role);
+        } catch (e) { console.error(e) }
     };
 
     // Debounce effect for general search
@@ -101,6 +127,8 @@ export default function OperationsPage() {
     // Data-fetching master effect
     useEffect(() => {
         fetchData();
+        fetchProducers();
+        fetchSession();
     }, [page, limit, debouncedSearch, selectedProducerCode, fechaDesde, fechaHasta, filtroProducto, filtroOperacion]);
 
     // Reset pagination when primary filters change externally
@@ -1044,7 +1072,7 @@ export default function OperationsPage() {
                         </div>
                     </div>
 
-                    {selectedOperations.length > 0 && (
+                    {selectedOperations.length > 0 && userRole === 'ADMIN' && (
                         <button className={styles.btnDanger} onClick={() => setIsBulkDeleteModalOpen(true)} title="Eliminar Seleccionadas">
                             <Trash2 size={18} />
                             Eliminar ({selectedOperations.length})
@@ -1059,22 +1087,29 @@ export default function OperationsPage() {
                         <Download size={18} />
                         Exportar Excel
                     </button>
-                    <input
-                        type="file"
-                        ref={fileInputRef}
-                        hidden
-                        accept=".xlsx, .xls, .csv"
-                        onChange={handleFileUpload}
-                    />
-                    <button className={styles.btnImport} onClick={() => fileInputRef.current?.click()}>
-                        <Upload size={18} />
-                        IMPORTAR EXCEL
-                    </button>
+
+                    {userRole === 'ADMIN' && (
+                       <>
+                          <input
+                              type="file"
+                              ref={fileInputRef}
+                              hidden
+                              accept=".xlsx, .xls, .csv"
+                              onChange={handleFileUpload}
+                          />
+                          <button className={styles.btnImport} onClick={() => fileInputRef.current?.click()}>
+                              <Upload size={18} />
+                              IMPORTAR EXCEL
+                          </button>
+                       </>
+                    )}
                 </div>
-                <button className={styles.btnPrimary} onClick={handleOpenModal}>
-                    <Plus size={20} />
-                    Registrar Operación
-                </button>
+                {userRole !== 'CONSULTA' && (
+                   <button className={styles.btnPrimary} onClick={handleOpenModal}>
+                       <Plus size={20} />
+                       Registrar Operación
+                   </button>
+                )}
             </div>
 
             <div className={styles.filteredSummary}>
@@ -1095,14 +1130,16 @@ export default function OperationsPage() {
                 <table>
                     <thead>
                         <tr>
-                            <th style={{ width: '40px', textAlign: 'center' }}>
-                                <input
-                                    type="checkbox"
-                                    checked={operations.length > 0 && selectedOperations.length === operations.length && operations.length <= limit}
-                                    onChange={(e) => handleSelectAll(e, operations)}
-                                    style={{ cursor: 'pointer' }}
-                                />
-                            </th>
+                            {userRole === 'ADMIN' && (
+                                <th style={{ width: '40px', textAlign: 'center' }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={operations.length > 0 && selectedOperations.length === operations.length && operations.length <= limit}
+                                        onChange={(e) => handleSelectAll(e, operations)}
+                                        style={{ cursor: 'pointer' }}
+                                    />
+                                </th>
+                            )}
                             <th>Nro Reg</th>
                             <th>Fecha</th>
                             <th>Productor</th>
@@ -1114,20 +1151,23 @@ export default function OperationsPage() {
                             <th>KG</th>
                             <th>Latas</th>
                             <th>Notas</th>
-                            <th>Acciones</th>
+                            <th>Usuario</th>
+                            {userRole !== 'CONSULTA' && <th>Acciones</th>}
                         </tr>
                     </thead>
                     <tbody>
                         {operations.map(op => (
                             <tr key={op.nro_registro} style={{ backgroundColor: selectedOperations.includes(op.nro_registro) ? 'rgba(59, 130, 246, 0.05)' : 'inherit' }}>
-                                <td style={{ textAlign: 'center' }}>
-                                    <input
-                                        type="checkbox"
-                                        checked={selectedOperations.includes(op.nro_registro)}
-                                        onChange={() => handleSelectRow(op.nro_registro)}
-                                        style={{ cursor: 'pointer' }}
-                                    />
-                                </td>
+                                {userRole === 'ADMIN' && (
+                                   <td style={{ textAlign: 'center' }}>
+                                       <input
+                                           type="checkbox"
+                                           checked={selectedOperations.includes(op.nro_registro)}
+                                           onChange={() => handleSelectRow(op.nro_registro)}
+                                           style={{ cursor: 'pointer' }}
+                                       />
+                                   </td>
+                                )}
                                 <td>{op.nro_registro}</td>
                                 <td>{op.fecha}</td>
                                 <td>{op.codigo_productor} - {op.nombre}</td>
@@ -1166,20 +1206,31 @@ export default function OperationsPage() {
                                     )}
                                 </td>
                                 <td>
-                                    <div className={styles.actionCell}>
-                                        <button className={`${styles.actionBtn} ${styles.editBtn}`} onClick={() => handleEditClick(op)} title="Editar">
-                                            <Edit size={16} />
-                                        </button>
-                                        <button className={`${styles.actionBtn} ${styles.deleteBtn}`} onClick={() => handleDeleteClick(op)} title="Eliminar">
-                                            <Trash2 size={16} />
-                                        </button>
-                                    </div>
+                                   <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: '1.2'}}>
+                                      {op.creado_por && <div>C: {op.creado_por}</div>}
+                                      {op.modificado_por && <div>M: {op.modificado_por}</div>}
+                                      {!op.creado_por && !op.modificado_por && <span>-</span>}
+                                   </div>
                                 </td>
+                                {userRole !== 'CONSULTA' && (
+                                   <td>
+                                       <div className={styles.actionCell}>
+                                           <button className={`${styles.actionBtn} ${styles.editBtn}`} onClick={() => handleEditClick(op)} title="Editar">
+                                               <Edit size={16} />
+                                           </button>
+                                           {userRole === 'ADMIN' && (
+                                              <button className={`${styles.actionBtn} ${styles.deleteBtn}`} onClick={() => handleDeleteClick(op)} title="Eliminar">
+                                                  <Trash2 size={16} />
+                                              </button>
+                                           )}
+                                       </div>
+                                   </td>
+                                )}
                             </tr>
                         ))}
                         {operations.length === 0 && (
                             <tr>
-                                <td colSpan="12" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>
+                                <td colSpan={userRole === 'ADMIN' ? "14" : "13"} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>
                                     No se encontraron operaciones registradas.
                                 </td>
                             </tr>
@@ -1555,5 +1606,13 @@ export default function OperationsPage() {
                 </div>
             )}
         </div>
+    );
+}
+
+export default function OperationsPage() {
+    return (
+        <Suspense fallback={<div>Cargando operaciones...</div>}>
+            <OperationsContent />
+        </Suspense>
     );
 }

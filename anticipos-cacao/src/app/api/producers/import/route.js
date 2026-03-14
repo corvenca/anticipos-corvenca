@@ -1,8 +1,14 @@
 import { NextResponse } from 'next/server';
 import db from '@/db';
+import { getSession } from '@/lib/session';
 
 export async function POST(request) {
     try {
+        const session = await getSession();
+        if (!session || session.role !== 'ADMIN') {
+            return NextResponse.json({ error: 'No Autorizado: Solo los Administradores pueden importar datos.' }, { status: 403 });
+        }
+
         const body = await request.json();
         const { producers } = body;
 

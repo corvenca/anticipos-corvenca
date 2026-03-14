@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import db from '@/db';
+import { getSession } from '@/lib/session';
 
 export async function GET() {
     try {
@@ -12,6 +13,11 @@ export async function GET() {
 
 export async function POST(request) {
     try {
+        const session = await getSession();
+        if (!session || session.role === 'CONSULTA') {
+            return NextResponse.json({ message: 'No Autorizado: Nivel de acceso insuficiente.' }, { status: 403 });
+        }
+
         const data = await request.json();
         let { nombre_apellido, direccion, cedula, telefono } = data;
 

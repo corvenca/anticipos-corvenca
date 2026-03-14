@@ -17,6 +17,7 @@ export default function ProducersPage() {
     const [producerToDelete, setProducerToDelete] = useState(null);
     const [deleteError, setDeleteError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
+    const [userRole, setUserRole] = useState(null);
 
     // Bulk Import State
     const [isImportPreviewOpen, setIsImportPreviewOpen] = useState(false);
@@ -49,8 +50,17 @@ export default function ProducersPage() {
         }
     };
 
+    const fetchSession = async () => {
+        try {
+           const res = await fetch('/api/auth/session');
+           const data = await res.json();
+           if (data.authenticated) setUserRole(data.user.role);
+        } catch (e) { console.error(e) }
+    };
+
     useEffect(() => {
         fetchProducers();
+        fetchSession();
     }, []);
 
     const handleOpenModal = (producer = null) => {
@@ -374,27 +384,35 @@ export default function ProducersPage() {
                     </div>
                 </div>
                 <div style={{ display: 'flex', gap: '1rem' }}>
-                    {selectedProducers.length > 0 && (
+                    {selectedProducers.length > 0 && userRole === 'ADMIN' && (
                         <button className={`${styles.btnPrimary} ${styles.btnDanger}`} onClick={() => setIsBulkDeleteModalOpen(true)} style={{ backgroundColor: 'var(--danger)', borderColor: 'var(--danger)' }}>
                             <Trash2 size={18} />
                             Eliminar Seleccionados ({selectedProducers.length})
                         </button>
                     )}
-                    <input
-                        type="file"
-                        ref={fileInputRef}
-                        hidden
-                        accept=".xlsx, .xls, .csv"
-                        onChange={handleFileUpload}
-                    />
-                    <button className={styles.btnImport} onClick={() => fileInputRef.current?.click()}>
-                        <Upload size={18} />
-                        IMPORTAR EXCEL
-                    </button>
-                    <button className={styles.btnPrimary} onClick={() => handleOpenModal()}>
-                        <Plus size={20} />
-                        Nuevo Productor
-                    </button>
+
+                    {userRole === 'ADMIN' && (
+                       <>
+                          <input
+                              type="file"
+                              ref={fileInputRef}
+                              hidden
+                              accept=".xlsx, .xls, .csv"
+                              onChange={handleFileUpload}
+                          />
+                          <button className={styles.btnImport} onClick={() => fileInputRef.current?.click()}>
+                              <Upload size={18} />
+                              IMPORTAR EXCEL
+                          </button>
+                       </>
+                    )}
+
+                    {userRole !== 'CONSULTA' && (
+                       <button className={styles.btnPrimary} onClick={() => handleOpenModal()}>
+                           <Plus size={20} />
+                           Nuevo Productor
+                       </button>
+                    )}
                 </div>
             </div>
 
@@ -402,44 +420,52 @@ export default function ProducersPage() {
                 <table>
                     <thead>
                         <tr>
-                            <th style={{ width: '40px', textAlign: 'center' }}>
-                                <input
-                                    type="checkbox"
-                                    checked={filteredProducers.length > 0 && selectedProducers.length === filteredProducers.length}
-                                    onChange={handleSelectAll}
-                                />
-                            </th>
+                            {userRole === 'ADMIN' && (
+                                <th style={{ width: '40px', textAlign: 'center' }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={filteredProducers.length > 0 && selectedProducers.length === filteredProducers.length}
+                                        onChange={handleSelectAll}
+                                    />
+                                </th>
+                            )}
                             <th>Código</th>
                             <th>Nombres y Apellidos</th>
                             <th>Cédula</th>
                             <th>Teléfono</th>
                             <th>Dirección</th>
-                            <th>Acciones</th>
+                            {userRole !== 'CONSULTA' && <th>Acciones</th>}
                         </tr>
                     </thead>
                     <tbody>
                         {filteredProducers.map(producer => (
                             <tr key={producer.codigo} className={selectedProducers.includes(producer.codigo) ? styles.selectedRow : ''}>
-                                <td style={{ textAlign: 'center' }}>
-                                    <input
-                                        type="checkbox"
-                                        checked={selectedProducers.includes(producer.codigo)}
-                                        onChange={(e) => handleSelectOne(e, producer.codigo)}
-                                    />
-                                </td>
+                                {userRole === 'ADMIN' && (
+                                   <td style={{ textAlign: 'center' }}>
+                                       <input
+                                           type="checkbox"
+                                           checked={selectedProducers.includes(producer.codigo)}
+                                           onChange={(e) => handleSelectOne(e, producer.codigo)}
+                                       />
+                                   </td>
+                                )}
                                 <td>{producer.codigo}</td>
                                 <td>{producer.nombre_apellido}</td>
                                 <td>{producer.cedula}</td>
                                 <td>{producer.telefono}</td>
                                 <td>{producer.direccion}</td>
-                                <td>
-                                    <button className={styles.actionBtn} onClick={() => handleOpenModal(producer)}>
-                                        <Edit2 size={18} />
-                                    </button>
-                                    <button className={`${styles.actionBtn} ${styles.delete}`} onClick={() => triggerDelete(producer.codigo)}>
-                                        <Trash2 size={18} />
-                                    </button>
-                                </td>
+                                {userRole !== 'CONSULTA' && (
+                                   <td>
+                                       <button className={styles.actionBtn} onClick={() => handleOpenModal(producer)}>
+                                           <Edit2 size={18} />
+                                       </button>
+                                       {userRole === 'ADMIN' && (
+                                          <button className={`${styles.actionBtn} ${styles.delete}`} onClick={() => triggerDelete(producer.codigo)}>
+                                              <Trash2 size={18} />
+                                          </button>
+                                       )}
+                                   </td>
+                                )}
                             </tr>
                         ))}
                         {filteredProducers.length === 0 && (
